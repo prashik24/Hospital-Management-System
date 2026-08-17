@@ -2,6 +2,7 @@ import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "../context/AppContext.jsx";
 import { toast } from "react-toastify";
 import { useNavigate } from "react-router-dom";
+import { assets } from "../assets/assets.js";
 import axios from "axios";
 
 const MyAppointments = () => {
@@ -24,6 +25,7 @@ const MyAppointments = () => {
     "Dec",
   ];
   const slotDateFormat = (slotDate) => {
+    if (!slotDate) return "";
     const dateArray = slotDate.split("_");
     return dateArray[0] + " " + months[dateArray[1]] + " " + dateArray[2];
   };
@@ -133,19 +135,31 @@ const MyAppointments = () => {
             >
               <div>
                 <img
-                  className="w-32 bg-indigo-50"
-                  src={item.docData.image}
-                  alt=""
+                  className="w-32 bg-indigo-50 object-cover rounded"
+                  src={item.docData?.image}
+                  alt={item.docData?.name || "Doctor"}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = assets.profile_pic;
+                  }}
                 />
               </div>
               <div className="flex-1 text-md text-zinc-600">
                 <p className="font-medium text-neutral-800">
-                  {item.docData.name}
+                  {item.docData?.name || "Doctor"}
                 </p>
-                <p>{item.docData.speciality}</p>
+                <p>{item.docData?.speciality}</p>
                 <p className="font-semibold text-zinc-700 mt-1">Address:</p>
-                <p className="text-sm">{item.docData.address.line1}</p>
-                <p className="text-sm">{item.docData.address.line2}</p>
+                <p className="text-sm">
+                  {typeof item.docData?.address === "object"
+                    ? item.docData?.address?.line1
+                    : item.docData?.address}
+                </p>
+                <p className="text-sm">
+                  {typeof item.docData?.address === "object"
+                    ? item.docData?.address?.line2
+                    : ""}
+                </p>
                 <p className="text-sm mt-1">
                   <span className="text-md text-neutral-700 font-medium">
                     Date & Time:

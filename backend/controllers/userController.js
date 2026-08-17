@@ -161,7 +161,8 @@ const bookAppointment = async (req, res) => {
     }
 
     const userData = await userModel.findById(userId).select("-password");
-    delete docData.slots_booked;
+    const docObject = docData.toObject();
+    delete docObject.slots_booked;
 
     const appointmentData = {
       userId,
@@ -169,7 +170,7 @@ const bookAppointment = async (req, res) => {
       slotDate,
       slotTime,
       userData,
-      docData,
+      docData: docObject,
       amount: docData.fee,
       date: new Date().getTime(),
     };

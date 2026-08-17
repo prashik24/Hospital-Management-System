@@ -21,13 +21,13 @@ const Appointments = () => {
 
   const fetchDocInfo = () => {
     const doctorInfo = doctors.find((doc) => doc._id === docId);
-    setDocInfo(doctorInfo);
+    setDocInfo(doctorInfo || null);
   };
 
   const getAvailableSlots = () => {
     if (!docInfo) return;
-    setDocSlots([]);
-
+    
+    let allDocSlots = [];
     let today = new Date();
     if (today.getHours() >= 20) {
       const lastDayOfMonth = new Date(
@@ -42,6 +42,9 @@ const Appointments = () => {
       }
       today.setHours(10, 0, 0, 0);
     }
+
+    const slotsBooked = docInfo.slots_booked || {};
+
     for (let i = 0; i < 20; i++) {
       let currentDate = new Date(today);
       currentDate.setDate(today.getDate() + i);
@@ -70,10 +73,10 @@ const Appointments = () => {
         let year = currentDate.getFullYear();
 
         const slotDate = day + "_" + month + "_" + year;
-        const slotTime = formattedTime;
+        const slotTimeStr = formattedTime;
         const isSlotAvailable =
-          docInfo.slots_booked[slotDate] &&
-          docInfo.slots_booked[slotDate].includes(slotTime)
+          slotsBooked[slotDate] &&
+          slotsBooked[slotDate].includes(slotTimeStr)
             ? false
             : true;
 
@@ -86,8 +89,9 @@ const Appointments = () => {
 
         currentDate.setMinutes(currentDate.getMinutes() + 30);
       }
-      setDocSlots((prev) => [...prev, timeSlots]);
+      allDocSlots.push(timeSlots);
     }
+    setDocSlots(allDocSlots);
   };
 
   const bookAppointment = async () => {
@@ -95,6 +99,16 @@ const Appointments = () => {
       if (!token) {
         toast.warn("Login to book Appointment");
         return navigate("/login");
+      }
+
+      if (!slotTime) {
+        toast.warn("Please select an appointment time slot");
+        return;
+      }
+
+      if (!docSlots[slotIndex] || docSlots[slotIndex].length === 0) {
+        toast.warn("No available slots for the selected date");
+        return;
       }
 
       setIsBooking(true);
@@ -139,117 +153,132 @@ const Appointments = () => {
     getAvailableSlots();
   }, [docInfo]);
 
-  return (
-    docInfo && (
-      <div>
-        {/* Doctor Details */}
-        <div className="flex flex-col sm:flex-row gap-4">
-          <div>
-            <img
-              className="bg-primary w-full sm:max-w-72 rounded-lg"
-              src={docInfo.image}
-              alt={docInfo.name}
-            />
-          </div>
-
-          <div className="flex-1 border border-gray-400 rounded-lg p-8 py-7 bg-white mx-2 sm:mx-0 mt-[-80px] sm:mt-0">
-            {/* DocInfo : Name, Degree, Experience */}
-            <p className="flex items-center gap-2 text-2xl font-medium text-gray-900">
-              {docInfo.name}
-              <img className="w-5" src={assets.verified_icon} alt="" />
-            </p>
-            <div className="flex items-center gap-2 text-lg mt-1 text-gray-600">
-              <p>
-                {docInfo.degree} - {docInfo.speciality}
-              </p>
-              <button className="py-0.5 px-2 border text-sm rounded-full">
-                {docInfo.experience}
-              </button>
-            </div>
-
-            {/* Docinfo About */}
-            <div>
-              <p className="flex items-center gap-1 text-lg font-medium text-gray-900 mt-3">
-                About <img src={assets.info_icon} alt="" />
-              </p>
-              <p className="text-md text-gray-500 max-w-[700px] mt-1">
-                {docInfo.about}
-              </p>
-            </div>
-
-            {/* Appointment Fees */}
-            <p className="text-gray-500 font-medium mt-4">
-              Appointment Fee:{" "}
-              <span className="text-gray-600">
-                {currencySymbol} {docInfo.fee}
-              </span>
-            </p>
-          </div>
-        </div>
-
-        {/* Booking Slots */}
-        <div className="sm:ml-72 sm:pl-4 mt-4 font-medium text-gray-700">
-          <p>Booking Slots</p>
-          <div className="flex gap-3 items-center w-full overflow-x-scroll mt-4">
-            {docSlots.length &&
-              docSlots.map((item, index) => (
-                <div
-                  className={`text-center py-6 min-w-16 rounded-full cursor-pointer ${
-                    slotIndex === index
-                      ? "bg-primary text-white"
-                      : "border border-gray-200"
-                  }`}
-                  onClick={() => {
-                    setSlotIndex(index);
-                    setSlotTime("");
-                  }}
-                  key={index}
-                >
-                  {item.length > 0 && (
-                    <>
-                      <p>{daysOfWeek[item[0].datetime.getDay()]}</p>
-                      <p>{item[0].datetime.getDate()}</p>
-                    </>
-                  )}
-                </div>
-              ))}
-          </div>
-          <div className="flex items-center gap-3 w-full overflow-x-scroll mt-4">
-            {docSlots.length &&
-              docSlots[slotIndex].map((item, index) => (
-                <p
-                  onClick={() => setSlotTime(item.time)}
-                  className={`text-sm font-light flex-shrink-0 px-5 py-2 rounded-full cursor-pointer ${
-                    item.time === slotTime
-                      ? "bg-primary text-white"
-                      : "text-gray-400 border border-gray-300"
-                  }`}
-                  key={index}
-                >
-                  {item.time.toLowerCase()}
-                </p>
-              ))}
-          </div>
-          <button
-            onClick={bookAppointment}
-            disabled={isBooking}
-            className="bg-primary text-white text-sm font-light px-14 py-3 rounded-full my-6 flex items-center gap-2 disabled:opacity-70"
-          >
-            {isBooking ? (
-              <>
-                <Loader2 className="w-4 h-4 animate-spin" />
-                Booking...
-              </>
-            ) : (
-              "Book an Appointment"
-            )}
-          </button>
-        </div>
-
-        {/* Listing Related Doctor */}
-        <RelatedDoctors docId={docId} speciality={docInfo.speciality} />
+  if (!docInfo) {
+    return (
+      <div className="flex justify-center items-center min-h-[50vh]">
+        <Loader2 className="w-8 h-8 animate-spin text-primary" />
       </div>
-    )
+    );
+  }
+
+  return (
+    <div>
+      {/* Doctor Details */}
+      <div className="flex flex-col sm:flex-row gap-4">
+        <div>
+          <img
+            className="bg-primary w-full sm:max-w-72 rounded-lg object-cover"
+            src={docInfo.image}
+            alt={docInfo.name}
+            onError={(e) => {
+              e.target.onerror = null;
+              e.target.src = assets.profile_pic;
+            }}
+          />
+        </div>
+
+        <div className="flex-1 border border-gray-400 rounded-lg p-8 py-7 bg-white mx-2 sm:mx-0 mt-[-80px] sm:mt-0">
+          {/* DocInfo : Name, Degree, Experience */}
+          <p className="flex items-center gap-2 text-2xl font-medium text-gray-900">
+            {docInfo.name}
+            <img className="w-5" src={assets.verified_icon} alt="" />
+          </p>
+          <div className="flex items-center gap-2 text-lg mt-1 text-gray-600">
+            <p>
+              {docInfo.degree} - {docInfo.speciality}
+            </p>
+            <button className="py-0.5 px-2 border text-sm rounded-full">
+              {docInfo.experience}
+            </button>
+          </div>
+
+          {/* Docinfo About */}
+          <div>
+            <p className="flex items-center gap-1 text-lg font-medium text-gray-900 mt-3">
+              About <img src={assets.info_icon} alt="" />
+            </p>
+            <p className="text-md text-gray-500 max-w-[700px] mt-1">
+              {docInfo.about}
+            </p>
+          </div>
+
+          {/* Appointment Fees */}
+          <p className="text-gray-500 font-medium mt-4">
+            Appointment Fee:{" "}
+            <span className="text-gray-600">
+              {currencySymbol} {docInfo.fee}
+            </span>
+          </p>
+        </div>
+      </div>
+
+      {/* Booking Slots */}
+      <div className="sm:ml-72 sm:pl-4 mt-4 font-medium text-gray-700">
+        <p>Booking Slots</p>
+        <div className="flex gap-3 items-center w-full overflow-x-scroll mt-4">
+          {docSlots.length > 0 &&
+            docSlots.map((item, index) => (
+              <div
+                className={`text-center py-6 min-w-16 rounded-full cursor-pointer ${
+                  slotIndex === index
+                    ? "bg-primary text-white"
+                    : "border border-gray-200"
+                }`}
+                onClick={() => {
+                  setSlotIndex(index);
+                  setSlotTime("");
+                }}
+                key={index}
+              >
+                {item.length > 0 ? (
+                  <>
+                    <p>{daysOfWeek[item[0].datetime.getDay()]}</p>
+                    <p>{item[0].datetime.getDate()}</p>
+                  </>
+                ) : (
+                  <p className="text-xs text-gray-400">N/A</p>
+                )}
+              </div>
+            ))}
+        </div>
+        <div className="flex items-center gap-3 w-full overflow-x-scroll mt-4">
+          {docSlots.length > 0 && docSlots[slotIndex] && docSlots[slotIndex].length > 0 ? (
+            docSlots[slotIndex].map((item, index) => (
+              <p
+                onClick={() => setSlotTime(item.time)}
+                className={`text-sm font-light flex-shrink-0 px-5 py-2 rounded-full cursor-pointer ${
+                  item.time === slotTime
+                    ? "bg-primary text-white"
+                    : "text-gray-400 border border-gray-300"
+                }`}
+                key={index}
+              >
+                {item.time.toLowerCase()}
+              </p>
+            ))
+          ) : (
+            <p className="text-sm text-gray-400 py-2">No time slots available for this date.</p>
+          )}
+        </div>
+        <button
+          onClick={bookAppointment}
+          disabled={isBooking}
+          className="bg-primary text-white text-sm font-light px-14 py-3 rounded-full my-6 flex items-center gap-2 disabled:opacity-70"
+        >
+          {isBooking ? (
+            <>
+              <Loader2 className="w-4 h-4 animate-spin" />
+              Booking...
+            </>
+          ) : (
+            "Book an Appointment"
+          )}
+        </button>
+      </div>
+
+      {/* Listing Related Doctor */}
+      <RelatedDoctors docId={docId} speciality={docInfo.speciality} />
+    </div>
   );
 };
 

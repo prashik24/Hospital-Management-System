@@ -37,23 +37,31 @@ const AllAppointments = () => {
               <p className="max-sm:hidden">{index + 1}</p>
               <div className="flex items-center gap-2">
                 <img
-                  className="w-8 rounded-full"
-                  src={item.userData.image}
-                  alt=""
+                  className="w-8 h-8 rounded-full object-cover"
+                  src={item.userData?.image}
+                  alt={item.userData?.name || "Patient"}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = assets.upload_area;
+                  }}
                 />
-                <p>{item.userData.name}</p>
+                <p>{item.userData?.name || "Patient"}</p>
               </div>
-              <p className="max-sm:hidden">{calculateAge(item.userData.dob)}</p>
+              <p className="max-sm:hidden">{item.userData?.dob ? calculateAge(item.userData.dob) : "N/A"}</p>
               <p>
                 {slotDateFormat(item.slotDate)},{item.slotTime}
               </p>
               <div className="flex items-center gap-2">
                 <img
-                  className="w-8 rounded-full bg-gray-200"
-                  src={item.docData.image}
-                  alt=""
+                  className="w-8 h-8 rounded-full bg-gray-200 object-cover"
+                  src={item.docData?.image}
+                  alt={item.docData?.name || "Doctor"}
+                  onError={(e) => {
+                    e.target.onerror = null;
+                    e.target.src = assets.upload_area;
+                  }}
                 />
-                <p>{item.docData.name}</p>
+                <p>{item.docData?.name || "Doctor"}</p>
               </div>
               <p>{currency + " " + item.docData.fee}</p>
               {item.cancelled ? (

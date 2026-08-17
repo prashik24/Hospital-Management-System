@@ -23,6 +23,10 @@ const addDoctor = async (req, res) => {
 
     const imageFile = req.file;
 
+    if (!imageFile) {
+      return res.json({ success: false, message: "Please upload a doctor image" });
+    }
+
     // Check for all data to add doctor
     if (
       !name ||
@@ -173,7 +177,7 @@ const adminDashboard = async (req, res) => {
       doctors: doctors.length,
       patients: users.length,
       appointments: appointments.length,
-      latestAppointments: appointments.reverse().slice(0, 5),
+      latestAppointments: [...appointments].reverse().slice(0, 5),
     };
     res.json({ success: true, dashData });
   } catch (error) {

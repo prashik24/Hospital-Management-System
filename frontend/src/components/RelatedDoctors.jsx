@@ -1,6 +1,7 @@
 import React, { useContext, useEffect, useState } from "react";
 import { AppContext } from "../context/AppContext.jsx";
 import { useNavigate } from "react-router-dom";
+import { assets } from "../assets/assets.js";
 
 const RelatedDoctors = ({ docId, speciality }) => {
   const { doctors } = useContext(AppContext);
@@ -31,7 +32,15 @@ const RelatedDoctors = ({ docId, speciality }) => {
               scrollTo(0, 0);
             }}
           >
-            <img className="bg-blue-50" src={item.image} alt="" />
+            <img
+              className="bg-blue-50 object-cover w-full h-48"
+              src={item.image}
+              alt={item.name}
+              onError={(e) => {
+                e.target.onerror = null;
+                e.target.src = assets.profile_pic;
+              }}
+            />
             <div className="p-4">
               <div
                 className={`flex items-center gap-2 text-sm text-center ${
